@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-1f3e3e00c42ab1801fa3f4e6dabd397fb939acca",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Assurance.sol": "project/contracts/Assurance.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Assurance.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\ncontract Assurance {\r\n\r\n    // Variables\r\n    address public admin;\r\n    uint public prime;\r\n    bool public sinistreDeclenche;\r\n\r\n    // Liste des assurés\r\n    address[] public assures;\r\n\r\n    // Savoir si quelqu'un est déjà assuré\r\n    mapping(address => bool) public estAssure;\r\n    mapping(address => uint) public montantPaye;\r\n\r\n    // Événements (pour l'historique)\r\n    event NouvelAssure(address assure, uint montant);\r\n    event SinistreDeclenche(uint totalRembourse);\r\n    event Rembourse(address assure, uint montant);\r\n\r\n    // Au déploiement : définir l'admin et le montant de la prime\r\n    constructor(uint _prime) {\r\n        admin = msg.sender;\r\n        prime = _prime;\r\n        sinistreDeclenche = false;\r\n    }\r\n\r\n    // Fonction 1 : Souscrire à l'assurance\r\n    function souscrire() public payable {\r\n        require(msg.value == prime, \"Montant incorrect\");\r\n        require(!estAssure[msg.sender], \"Deja assure\");\r\n        require(!sinistreDeclenche, \"Sinistre deja declenche\");\r\n\r\n        estAssure[msg.sender] = true;\r\n        montantPaye[msg.sender] = msg.value;\r\n        assures.push(msg.sender);\r\n\r\n        emit NouvelAssure(msg.sender, msg.value);\r\n    }\r\n\r\n    // Fonction 2 : Admin déclenche un sinistre → remboursement automatique\r\n    function declarerSinistre() public {\r\n        require(msg.sender == admin, \"Vous n'etes pas admin\");\r\n        require(!sinistreDeclenche, \"Sinistre deja declenche\");\r\n        require(assures.length > 0, \"Aucun assure\");\r\n\r\n        sinistreDeclenche = true;\r\n\r\n        uint remboursement = address(this).balance / assures.length;\r\n\r\n        for (uint i = 0; i < assures.length; i++) {\r\n            payable(assures[i]).transfer(remboursement);\r\n            emit Rembourse(assures[i], remboursement);\r\n        }\r\n\r\n        emit SinistreDeclenche(address(this).balance);\r\n    }\r\n\r\n    // Fonction 3 : Voir tous les assurés\r\n    function getAssures() public view returns (address[] memory) {\r\n        return assures;\r\n    }\r\n\r\n    // Fonction 4 : Voir le solde du contrat\r\n    function getSolde() public view returns (uint) {\r\n        return address(this).balance;\r\n    }\r\n}"
+      }
+    }
+  }
+}
