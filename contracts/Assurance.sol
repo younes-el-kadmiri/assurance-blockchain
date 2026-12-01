@@ -8,10 +8,31 @@ contract Assurance {
     uint public prime;
     bool public sinistreDeclenche;
 
+    // Liste des assurés
+    address[] public assures;
+
+    // Savoir si quelqu'un est déjà assuré
+    mapping(address => bool) public estAssure;
+    mapping(address => uint) public montantPaye;
+
+    // Événements (pour l'historique)
+    event NouvelAssure(address assure, uint montant);
+
     // Au déploiement : définir l'admin et le montant de la prime
     constructor(uint _prime) {
         admin = msg.sender;
         prime = _prime;
         sinistreDeclenche = false;
+    }
+
+    // Fonction 1 : Souscrire à l'assurance
+    function souscrire() public payable {
+        require(msg.value == prime, "Montant incorrect");
+
+        estAssure[msg.sender] = true;
+        montantPaye[msg.sender] = msg.value;
+        assures.push(msg.sender);
+
+        emit NouvelAssure(msg.sender, msg.value);
     }
 }
