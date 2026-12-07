@@ -28,6 +28,8 @@ contract Assurance {
     // Fonction 1 : Souscrire à l'assurance
     function souscrire() public payable {
         require(msg.value == prime, "Montant incorrect");
+        require(!estAssure[msg.sender], "Deja assure");
+        require(!sinistreDeclenche, "Sinistre deja declenche");
 
         estAssure[msg.sender] = true;
         montantPaye[msg.sender] = msg.value;
