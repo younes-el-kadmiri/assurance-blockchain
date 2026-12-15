@@ -613,6 +613,7 @@ const styles = `
 `;
 
 export default function App() {
+  const [adminSigner, setAdminSigner] = useState(null);
   const [prime, setPrime] = useState(null);
   const [solde, setSolde] = useState(null);
   const [assures, setAssures] = useState([]);
@@ -629,6 +630,7 @@ export default function App() {
       const signer = await prov.getSigner();
       const adresse = await signer.getAddress();
       setAdminAdresse(adresse);
+      setAdminSigner(signer);
 
       const c = new ethers.Contract(CONTRAT_ADRESSE, ABI, signer);
       const [p, s, a, sin] = await Promise.all([c.prime(), c.getSolde(), c.getAssures(), c.sinistreDeclenche()]);
@@ -643,6 +645,27 @@ export default function App() {
       setLoading(false);
     }
   };
+
+  const declarerSinistre = async () => {
+    try {
+      setLoading(true);
+      const c = new ethers.Contract(CONTRAT_ADRESSE, ABI, adminSigner);
+      const tx = await c.declarerSinistre();
+      await tx.wait();
+      setSinistre(true);
+      const s = await c.getSolde();
+      setSolde(ethers.formatEther(s));
+      alert("Sinistre declare ! Tous les assures ont ete rembourses.");
+    } catch (err) {
+      alert("Erreur : " + (err.reason || err.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalAssures = assures.length;
+  const totalFonds = solde ? parseFloat(solde).toFixed(4) : "0.0000";
+  const progress = totalAssures > 0 ? Math.min((totalAssures / 5) * 100, 100) : 0;
 
   return (
     <>
@@ -663,6 +686,9 @@ export default function App() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            {connecte && (
+              <div className="address">{CONTRAT_ADRESSE.slice(0, 10)}...{CONTRAT_ADRESSE.slice(-6)}</div>
+            )}
             {!connecte ? (
               <button className="btn btn-primary" onClick={connecter} disabled={loading}>
                 {loading ? "Connexion..." : "🦊 Connecter MetaMask"}
@@ -704,18 +730,152 @@ export default function App() {
             </div>
           </div>
         ) : (
-          /* === DONNEES DU CONTRAT (tableau de bord complet en US-09) === */
-          <div style={{ padding: "28px 32px", maxWidth: "900px", margin: "0 auto" }}>
-            <div className="card card-glow">
-              <div className="section-title" style={{ marginBottom: "16px" }}>
-                <div className="section-title-icon">⛓</div>
-                Donnees du contrat
+          /* === DASHBOARD === */
+          <div style={{ padding: "28px 32px", maxWidth: "1400px", margin: "0 auto" }}>
+
+            {/* Stats Row */}
+            <div className="grid-4" style={{ marginBottom: "24px" }}>
+              <div className="stat-card violet">
+                <div className="stat-icon violet">💰</div>
+                <div className="stat-value" style={{ color: "#a78bfa" }}>{prime} ETH</div>
+                <div className="stat-label">Prime d'Assurance</div>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "14px" }}>
-                <div>Prime : <strong>{prime} ETH</strong></div>
-                <div>Solde du contrat : <strong>{solde} ETH</strong></div>
-                <div>Nombre d'assures : <strong>{assures.length}</strong></div>
-                <div>Statut : <strong>{sinistre ? "Sinistre declare" : "Operationnel"}</strong></div>
+              <div className="stat-card cyan">
+                <div className="stat-icon cyan">🏦</div>
+                <div className="stat-value" style={{ color: "#67e8f9" }}>{totalFonds}</div>
+                <div className="stat-label">Solde du Contrat (ETH)</div>
+                <div className="progress-bar" style={{ marginTop: "10px" }}>
+                  <div className="progress-fill" style={{ width: `${Math.min(parseFloat(totalFonds) * 1000, 100)}%` }} />
+                </div>
+              </div>
+              <div className="stat-card green">
+                <div className="stat-icon green">👥</div>
+                <div className="stat-value" style={{ color: "#6ee7b7" }}>{totalAssures}</div>
+                <div className="stat-label">Assures Actifs</div>
+                <div className="progress-bar" style={{ marginTop: "10px" }}>
+                  <div className="progress-fill" style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+              <div className={`stat-card ${sinistre ? "red" : "green"}`}>
+                <div className={`stat-icon ${sinistre ? "red" : "green"}`}>{sinistre ? "🚨" : "✅"}</div>
+                <div className="stat-value" style={{ color: sinistre ? "#fca5a5" : "#6ee7b7", fontSize: "20px" }}>
+                  {sinistre ? "SINISTRE" : "OPERATIONNEL"}
+                </div>
+                <div className="stat-label">Statut du Systeme</div>
+              </div>
+            </div>
+
+            {/* === VUE ADMIN === */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: "20px" }}>
+
+              {/* Assures Table */}
+              <div className="card card-glow">
+                <div className="section-header">
+                  <div className="section-title">
+                    <div className="section-title-icon">📋</div>
+                    Liste des Assures
+                    <span className="badge badge-violet">{totalAssures}</span>
+                  </div>
+                  <span className={`badge ${sinistre ? "badge-red" : "badge-green"}`}>
+                    <span className={`pulse-dot ${sinistre ? "red" : "green"}`} style={{ width: "6px", height: "6px" }} />
+                    {sinistre ? "Sinistre Declenche" : "Contrat Actif"}
+                  </span>
+                </div>
+
+                {assures.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "60px 20px", color: COLORS.textMuted }}>
+                    <div style={{ fontSize: "40px", marginBottom: "12px" }}>🔍</div>
+                    <div style={{ fontSize: "14px" }}>Aucun assure pour le moment</div>
+                    <div style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", marginTop: "6px" }}>
+                      Les souscriptions apparaitront ici
+                    </div>
+                  </div>
+                ) : (
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Adresse</th>
+                        <th>Prime</th>
+                        <th>Statut</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assures.map((addr, i) => (
+                        <tr key={i}>
+                          <td>
+                            <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(124,58,237,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: "700", color: "#a78bfa" }}>
+                              {i + 1}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: "12px", color: COLORS.textMuted }}>
+                              {addr.slice(0, 14)}...{addr.slice(-10)}
+                            </div>
+                          </td>
+                          <td>
+                            <span className="badge badge-cyan">{prime} ETH</span>
+                          </td>
+                          <td>
+                            {sinistre
+                              ? <span className="badge badge-green">✓ Rembourse</span>
+                              : <span className="badge badge-violet">🛡 Assure</span>
+                            }
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              {/* Right Panel */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+
+                {/* Contract Info */}
+                <div className="card">
+                  <div className="section-title" style={{ marginBottom: "16px" }}>
+                    <div className="section-title-icon">⛓</div>
+                    Contrat Blockchain
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    {[
+                      { label: "Reseau", value: "Ethereum Sepolia" },
+                      { label: "Adresse", value: `${CONTRAT_ADRESSE.slice(0, 10)}...${CONTRAT_ADRESSE.slice(-6)}` },
+                      { label: "Prime", value: `${prime} ETH` },
+                      { label: "Total Fonds", value: `${totalFonds} ETH` },
+                    ].map(({ label, value }) => (
+                      <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ fontSize: "12px", color: COLORS.textMuted, fontFamily: "'DM Mono', monospace" }}>{label}</span>
+                        <span style={{ fontSize: "12px", color: COLORS.text, fontWeight: "600" }}>{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Danger Zone */}
+                <div className="danger-zone">
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
+                    <span style={{ fontSize: "16px" }}>🚨</span>
+                    <span style={{ fontSize: "14px", fontWeight: "700", color: "#fca5a5" }}>Zone Admin</span>
+                  </div>
+                  <p style={{ fontSize: "12px", color: COLORS.textMuted, lineHeight: "1.6", marginBottom: "16px" }}>
+                    Declarer un sinistre remboursera automatiquement tous les {totalAssures} assures. Cette action est irreversible.
+                  </p>
+                  <button
+                    className="btn btn-danger btn-full"
+                    onClick={declarerSinistre}
+                    disabled={loading || sinistre || totalAssures === 0}
+                  >
+                    {loading ? "En cours..." : sinistre ? "✕ Deja Declenche" : "🚨 Declarer Sinistre"}
+                  </button>
+                  {totalAssures === 0 && !sinistre && (
+                    <p style={{ fontSize: "11px", color: COLORS.textMuted, textAlign: "center", marginTop: "8px", fontFamily: "'DM Mono', monospace" }}>
+                      Aucun assure enregistre
+                    </p>
+                  )}
+                </div>
+
               </div>
             </div>
           </div>
