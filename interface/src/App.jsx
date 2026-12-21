@@ -1075,12 +1075,12 @@ export default function App() {
                           <button
                             className="btn btn-green btn-full"
                             onClick={() => souscrireUser(index)}
-                            disabled={loading || user.assure || sinistre || parseFloat(user.soldeAvant) < 0.000000001}
+                            disabled={loading || user.assure || sinistre || parseFloat(user.soldeAvant) < parseFloat(prime)}
                           >
                             {isLoading(`sub-${index}`) ? <><span className="spinner" /> En cours...</>
                               : user.assure ? "✓ Deja assure"
                               : sinistre ? "✕ Sinistre clos"
-                              : parseFloat(user.soldeAvant) < 0.000000001 ? "Financez d'abord"
+                              : parseFloat(user.soldeAvant) < parseFloat(prime) ? "Financez d'abord"
                               : `📝 Souscrire (${prime} ETH)`}
                           </button>
                         </div>
