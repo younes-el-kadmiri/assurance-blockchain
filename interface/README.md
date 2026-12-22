@@ -1,16 +1,39 @@
-# React + Vite
+# AssuranceChain — Interface web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Application **React 19 + Vite 8 + ethers 6** permettant de piloter le contrat `Assurance` déployé sur
+Ethereum Sepolia (`0x5813234955eD265645Ffdd129B238fF8d4185590`).
 
-Currently, two official plugins are available:
+## Démarrage
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # build de production dans dist/
+npm run lint
+```
 
-## React Compiler
+> Prérequis : l'extension **MetaMask** connectée au réseau **Sepolia**, avec le compte admin
+> (`0x00F0…b846`) pour accéder au tableau de bord.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Fonctionnalités
 
-## Expanding the ESLint configuration
+| User Story | Contenu |
+|---|---|
+| US-08 | Connexion MetaMask (`BrowserProvider`), message « MetaMask non detecte ! » si absent, chargement de `prime`, `getSolde`, `getAssures`, `sinistreDeclenche`, affichage adresse + badge ADMIN |
+| US-09 | Tableau de bord admin : 4 cartes statistiques, liste des assurés (état vide, statuts Assuré/Remboursé), fiche contrat, zone « Déclarer Sinistre » avec avertissement d'irréversibilité |
+| US-10 | Onglet Utilisateurs : cartes User 1/2/3 (adresse, solde, badge), financement 0,002 ETH depuis l'admin, souscription à la prime, affichage du solde après remboursement |
+| US-11 | Toasts succès/erreur/info, spinners par action, bouton **Sync** pour relire l'état on-chain |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Structure
+
+- `src/App.jsx` — toute l'interface (adresse du contrat, ABI, comptes de démonstration, styles et composants)
+- `src/main.jsx`, `src/index.css` — point d'entrée React
+- `public/`, `src/assets/` — icônes et ressources statiques
+- `vite.config.js`, `tailwind.config.js`, `postcss.config.js`, `eslint.config.js` — configuration
+
+## ⚠️ Notes
+
+- Les clés privées `TEST_USERS` présentes dans `App.jsx` sont les comptes de développement Hardhat
+  **publics** : à réserver au testnet / réseau local (voir backlog futur).
+- Le contrat est volontairement simple : `declarerSinistre()` rembourse `solde ÷ nombre d'assurés`
+  à chaque assuré puis ferme définitivement le contrat.
