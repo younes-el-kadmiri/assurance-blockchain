@@ -35,4 +35,14 @@ contract Assurance {
 
         emit NouvelAssure(msg.sender, msg.value);
     }
+
+    // Fonction 3 : Voir tous les assurés
+    function getAssures() public view returns (address[] memory) {
+        return assures;
+    }
+
+    // Fonction 4 : Voir le solde du contrat
+    function getSolde() public view returns (uint) {
+        return address(this).balance;
+    }
 }
