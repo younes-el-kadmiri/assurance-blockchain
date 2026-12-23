@@ -17,6 +17,8 @@ contract Assurance {
 
     // Événements (pour l'historique)
     event NouvelAssure(address assure, uint montant);
+    event SinistreDeclenche(uint totalRembourse);
+    event Rembourse(address assure, uint montant);
 
     // Au déploiement : définir l'admin et le montant de la prime
     constructor(uint _prime) {
@@ -36,6 +38,24 @@ contract Assurance {
         assures.push(msg.sender);
 
         emit NouvelAssure(msg.sender, msg.value);
+    }
+
+    // Fonction 2 : Admin déclenche un sinistre → remboursement automatique
+    function declarerSinistre() public {
+        require(msg.sender == admin, "Vous n'etes pas admin");
+        require(!sinistreDeclenche, "Sinistre deja declenche");
+        require(assures.length > 0, "Aucun assure");
+
+        sinistreDeclenche = true;
+
+        uint remboursement = address(this).balance / assures.length;
+
+        for (uint i = 0; i < assures.length; i++) {
+            payable(assures[i]).transfer(remboursement);
+            emit Rembourse(assures[i], remboursement);
+        }
+
+        emit SinistreDeclenche(address(this).balance);
     }
 
     // Fonction 3 : Voir tous les assurés
