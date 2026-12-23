@@ -621,6 +621,8 @@ export default function App() {
   const [assures, setAssures] = useState([]);
   const [sinistre, setSinistre] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingAction, setLoadingAction] = useState("");
+  const [toast, setToast] = useState(null);
   const [connecte, setConnecte] = useState(false);
   const [adminAdresse, setAdminAdresse] = useState("");
   const [users, setUsers] = useState([
@@ -629,9 +631,15 @@ export default function App() {
     { nom: "User 3", adresse: "", soldeAvant: null, soldeApres: null, assure: false },
   ]);
 
+  const showToast = (msg, type = "info") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 5000);
+  };
+
   const connecter = async () => {
-    if (!window.ethereum) { alert("MetaMask non detecte !"); return; }
     try {
+      if (!window.ethereum) { showToast("MetaMask non detecte !", "error"); return; }
+      setLoadingAction("connect");
       setLoading(true);
       const prov = new ethers.BrowserProvider(window.ethereum);
       const signer = await prov.getSigner();
@@ -654,38 +662,61 @@ export default function App() {
       }));
       setUsers(newUsers);
       setConnecte(true);
+      showToast("Connexion reussie !", "success");
     } catch (err) {
-      alert("Erreur de connexion : " + (err.reason || err.message));
+      showToast("Erreur de connexion", "error");
     } finally {
       setLoading(false);
+      setLoadingAction("");
     }
+  };
+
+  const rafraichir = async () => {
+    if (!provider || !adminSigner) return;
+    const c = new ethers.Contract(CONTRAT_ADRESSE, ABI, adminSigner);
+    const [s, a, sin] = await Promise.all([c.getSolde(), c.getAssures(), c.sinistreDeclenche()]);
+    setSolde(ethers.formatEther(s));
+    setAssures(a);
+    setSinistre(sin);
+    const newUsers = await Promise.all(TEST_USERS.map(async (u, i) => {
+      const wallet = new ethers.Wallet(u.cle, provider);
+      const [soldeWei, estAssure] = await Promise.all([provider.getBalance(wallet.address), c.estAssure(wallet.address)]);
+      return { ...users[i], adresse: wallet.address, soldeAvant: ethers.formatEther(soldeWei), assure: estAssure };
+    }));
+    setUsers(newUsers);
+    showToast("Donnees mises a jour", "success");
   };
 
   const financerUser = async (index) => {
     try {
+      setLoadingAction(`fund-${index}`);
       setLoading(true);
       const wallet = new ethers.Wallet(TEST_USERS[index].cle, provider);
       const tx = await adminSigner.sendTransaction({ to: wallet.address, value: ethers.parseEther("0.002") });
+      showToast(`Financement de ${users[index].nom} en cours...`, "info");
       await tx.wait();
       const soldeWei = await provider.getBalance(wallet.address);
       const newUsers = [...users];
       newUsers[index].soldeAvant = ethers.formatEther(soldeWei);
       setUsers(newUsers);
-      alert(`${users[index].nom} finance avec 0.002 ETH !`);
+      showToast(`${users[index].nom} finance avec 0.02 ETH !`, "success");
     } catch (err) {
-      alert("Erreur de financement");
+      showToast("Erreur de financement", "error");
     } finally {
       setLoading(false);
+      setLoadingAction("");
     }
   };
 
   const souscrireUser = async (index) => {
     try {
+      setLoadingAction(`sub-${index}`);
       setLoading(true);
       const wallet = new ethers.Wallet(TEST_USERS[index].cle, provider);
       const c = new ethers.Contract(CONTRAT_ADRESSE, ABI, wallet);
       const primeWei = await c.prime();
       const tx = await c.souscrire({ value: primeWei });
+      showToast("Souscription en cours...", "info");
       await tx.wait();
       const soldeWei = await provider.getBalance(wallet.address);
       const newUsers = [...users];
@@ -696,19 +727,22 @@ export default function App() {
       const [s, a] = await Promise.all([c2.getSolde(), c2.getAssures()]);
       setSolde(ethers.formatEther(s));
       setAssures(a);
-      alert(`${users[index].nom} est maintenant assure !`);
+      showToast(`${users[index].nom} est maintenant assure !`, "success");
     } catch (err) {
-      alert("Erreur : " + (err.reason || err.message));
+      showToast("Erreur : " + (err.reason || err.message), "error");
     } finally {
       setLoading(false);
+      setLoadingAction("");
     }
   };
 
   const declarerSinistre = async () => {
     try {
+      setLoadingAction("sinistre");
       setLoading(true);
       const c = new ethers.Contract(CONTRAT_ADRESSE, ABI, adminSigner);
       const tx = await c.declarerSinistre();
+      showToast("Declaration du sinistre en cours...", "info");
       await tx.wait();
       setSinistre(true);
       const s = await c.getSolde();
@@ -719,13 +753,16 @@ export default function App() {
         return { ...users[i], soldeApres: ethers.formatEther(soldeWei) };
       }));
       setUsers(newUsers);
-      alert("Sinistre declare ! Tous les assures ont ete rembourses.");
+      showToast("Sinistre declare ! Tous les assures ont ete rembourses.", "success");
     } catch (err) {
-      alert("Erreur : " + (err.reason || err.message));
+      showToast("Erreur : " + (err.reason || err.message), "error");
     } finally {
       setLoading(false);
+      setLoadingAction("");
     }
   };
+
+  const isLoading = (action) => loading && loadingAction === action;
 
   const totalAssures = assures.length;
   const totalFonds = solde ? parseFloat(solde).toFixed(4) : "0.0000";
@@ -737,6 +774,14 @@ export default function App() {
       <div className="grid-bg" />
       <div className="ambient-glow" />
       <div className="ambient-glow-2" />
+
+      {/* Toast */}
+      {toast && (
+        <div className={`toast toast-${toast.type}`}>
+          <span>{toast.type === "success" ? "✓" : toast.type === "error" ? "✕" : "⟳"}</span>
+          {toast.msg}
+        </div>
+      )}
 
       <div className="content">
         {/* Header */}
@@ -751,11 +796,17 @@ export default function App() {
 
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             {connecte && (
-              <div className="address">{CONTRAT_ADRESSE.slice(0, 10)}...{CONTRAT_ADRESSE.slice(-6)}</div>
+              <>
+                <div className="address">{CONTRAT_ADRESSE.slice(0, 10)}...{CONTRAT_ADRESSE.slice(-6)}</div>
+                <button className="btn btn-ghost" onClick={rafraichir} style={{ padding: "8px 14px" }}>
+                  ↻ Sync
+                </button>
+              </>
             )}
             {!connecte ? (
-              <button className="btn btn-primary" onClick={connecter} disabled={loading}>
-                {loading ? "Connexion..." : "🦊 Connecter MetaMask"}
+              <button className="btn btn-primary" onClick={connecter} disabled={isLoading("connect")}>
+                {isLoading("connect") ? <span className="spinner" /> : "🦊"}
+                Connecter MetaMask
               </button>
             ) : (
               <div className="account-pill">
@@ -785,9 +836,10 @@ export default function App() {
                 <div className="feature-chip" key={f}>{f}</div>
               ))}
             </div>
-            <button className="btn btn-primary" onClick={connecter} disabled={loading}
+            <button className="btn btn-primary" onClick={connecter} disabled={isLoading("connect")}
               style={{ padding: "16px 40px", fontSize: "16px", borderRadius: "14px" }}>
-              {loading ? "Connexion..." : "🦊 Connecter MetaMask"}
+              {isLoading("connect") ? <span className="spinner" /> : "🦊"}
+              Connecter MetaMask
             </button>
             <div style={{ marginTop: "20px", fontFamily: "'DM Mono', monospace", fontSize: "11px", color: COLORS.textMuted }}>
               Contrat : {CONTRAT_ADRESSE.slice(0, 16)}...{CONTRAT_ADRESSE.slice(-8)}
@@ -942,7 +994,7 @@ export default function App() {
                       onClick={declarerSinistre}
                       disabled={loading || sinistre || totalAssures === 0}
                     >
-                      {loading ? "En cours..." : sinistre ? "✕ Deja Declenche" : "🚨 Declarer Sinistre"}
+                      {isLoading("sinistre") ? <><span className="spinner" /> En cours...</> : sinistre ? "✕ Deja Declenche" : "🚨 Declarer Sinistre"}
                     </button>
                     {totalAssures === 0 && !sinistre && (
                       <p style={{ fontSize: "11px", color: COLORS.textMuted, textAlign: "center", marginTop: "8px", fontFamily: "'DM Mono', monospace" }}>
@@ -1018,14 +1070,15 @@ export default function App() {
                             onClick={() => financerUser(index)}
                             disabled={loading || parseFloat(user.soldeAvant) > 0.002}
                           >
-                            {parseFloat(user.soldeAvant) > 0.002 ? "✓ Deja finance" : "💸 Financer (0.002 ETH)"}
+                            {isLoading(`fund-${index}`) ? <><span className="spinner" /> En cours...</> : parseFloat(user.soldeAvant) > 0.002 ? "✓ Deja finance" : "💸 Financer (0.002 ETH)"}
                           </button>
                           <button
                             className="btn btn-green btn-full"
                             onClick={() => souscrireUser(index)}
                             disabled={loading || user.assure || sinistre || parseFloat(user.soldeAvant) < 0.000000001}
                           >
-                            {user.assure ? "✓ Deja assure"
+                            {isLoading(`sub-${index}`) ? <><span className="spinner" /> En cours...</>
+                              : user.assure ? "✓ Deja assure"
                               : sinistre ? "✕ Sinistre clos"
                               : parseFloat(user.soldeAvant) < 0.000000001 ? "Financez d'abord"
                               : `📝 Souscrire (${prime} ETH)`}
