@@ -699,7 +699,7 @@ export default function App() {
       const newUsers = [...users];
       newUsers[index].soldeAvant = ethers.formatEther(soldeWei);
       setUsers(newUsers);
-      showToast(`${users[index].nom} finance avec 0.02 ETH !`, "success");
+      showToast(`${users[index].nom} finance avec 0.002 ETH !`, "success");
     } catch (err) {
       showToast("Erreur de financement", "error");
     } finally {
