@@ -99,6 +99,7 @@ n'est jamais son auteur (rotation complète en annexe du [backlog](docs-agile/BA
 |---|---|---|
 | `v0.1.0-sprint1` | Contrat `Assurance` déployé, souscription, vues, règles métier, scripts multi-wallets | [Release Sprint 1](https://github.com/younes-el-kadmiri/assurance-blockchain/releases/tag/v0.1.0-sprint1) |
 | `v1.0.0` | Remboursement automatique, interface React (MetaMask, dashboard admin, vue utilisateurs, feedbacks), recette | [Release Sprint 2](https://github.com/younes-el-kadmiri/assurance-blockchain/releases/tag/v1.0.0) |
+| `v1.0.1` | Correctif CI : `hardhat.config.ts` déclare Sepolia avec `configVariable(...)` → compilation possible sans `.env`, pipeline GitHub Actions au vert | [Release v1.0.1](https://github.com/younes-el-kadmiri/assurance-blockchain/releases/tag/v1.0.1) |
 
 ### Documents Agile
 
