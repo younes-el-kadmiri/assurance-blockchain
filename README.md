@@ -12,7 +12,9 @@
 > sans intermédiaire, avec un historique vérifiable on-chain.
 
 Projet réalisé en mode agile par une équipe de 5 (1 Epic, 2 sprints de 15 jours — 39 story points).
-Tout le suivi (backlog, revues de sprint, tests croisés, recette) est versionné dans [`docs-agile/`](docs-agile/).
+Le suivi est fait directement sur GitHub : [issues](https://github.com/younes-el-kadmiri/assurance-blockchain/issues?q=is%3Aissue),
+[milestones](https://github.com/younes-el-kadmiri/assurance-blockchain/milestones),
+[pull requests](https://github.com/younes-el-kadmiri/assurance-blockchain/pulls?q=is%3Apr) et [releases](https://github.com/younes-el-kadmiri/assurance-blockchain/releases).
 
 ---
 
@@ -56,7 +58,7 @@ la prime paramétrée à `1000000000000000n` wei. Le déploiement est tracé dan
 | **Hammam Atila** | DEV3 | Développement + test croisé |
 
 **Règle d'équipe :** chaque développeur teste les fonctionnalités développées par un autre — le testeur d'une US
-n'est jamais son auteur (rotation complète en annexe du [backlog](docs-agile/BACKLOG_ET_SPRINTS.md#rotation-dev--testeur-croisé)).
+n'est jamais son auteur (rotation complète ci-dessous).
 
 ### Rotation développeur / testeur croisé
 
@@ -101,16 +103,14 @@ n'est jamais son auteur (rotation complète en annexe du [backlog](docs-agile/BA
 | `v1.0.0` | Remboursement automatique, interface React (MetaMask, dashboard admin, vue utilisateurs, feedbacks), recette | [Release Sprint 2](https://github.com/younes-el-kadmiri/assurance-blockchain/releases/tag/v1.0.0) |
 | `v1.0.1` | Correctif CI : `hardhat.config.ts` déclare Sepolia avec `configVariable(...)` → compilation possible sans `.env`, pipeline GitHub Actions au vert | [Release v1.0.1](https://github.com/younes-el-kadmiri/assurance-blockchain/releases/tag/v1.0.1) |
 
-### Documents Agile
+### Suivi Agile sur GitHub
 
-| Document | Contenu |
+| Élément | Contenu |
 |---|---|
-| [`docs-agile/BACKLOG_ET_SPRINTS.md`](docs-agile/BACKLOG_ET_SPRINTS.md) | Epic, product backlog, 12 US détaillées avec critères d'acceptation, DoR/DoD, cérémonies, backlog futur |
-| [`docs-agile/jira-backlog.csv`](docs-agile/jira-backlog.csv) | Import Jira (projet SC) : Epic + US, points, priorités, assignés, sprints |
-| [`docs-agile/SPRINT_1_REVIEW.md`](docs-agile/SPRINT_1_REVIEW.md) | Revue de sprint 1, démo, métriques et rétrospective |
-| [`docs-agile/SPRINT_2_REVIEW.md`](docs-agile/SPRINT_2_REVIEW.md) | Revue de sprint 2, validation de l'Epic, bilan et rétrospective finale |
-| [`docs-agile/TESTS_CROISES.md`](docs-agile/TESTS_CROISES.md) | Matrice et scénarios de tests croisés (dev ≠ testeur), anomalies BUG-01/BUG-02 |
-| [`docs-agile/RECETTE_E2E.md`](docs-agile/RECETTE_E2E.md) | Scénario de recette bout-en-bout, check-list signée et éléments de preuve |
+| [Issues](https://github.com/younes-el-kadmiri/assurance-blockchain/issues?q=is%3Aissue) | Epic #1, User Stories #2 à #13 (critères d'acceptation, dev, testeur croisé, sprint, points), bugs BUG-01 #14 et BUG-02 #15, correctif CI #32 |
+| [Milestones](https://github.com/younes-el-kadmiri/assurance-blockchain/milestones) | **Sprint 1 — Fondations blockchain** (6 US, 18 pts) · **Sprint 2 — Interface web & recette** (6 US, 21 pts, 2 bugs, correctif CI) |
+| [Pull requests](https://github.com/younes-el-kadmiri/assurance-blockchain/pulls?q=is%3Apr) | Une branche et une PR par US, correctif ou documentation ; test croisé documenté et `Closes #<issue>` |
+| [Releases](https://github.com/younes-el-kadmiri/assurance-blockchain/releases) | `v0.1.0-sprint1` (fin du Sprint 1), `v1.0.0` (Epic SC-1 livré), `v1.0.1` (correctif CI) |
 
 ---
 
@@ -134,7 +134,6 @@ assurance-blockchain/
 ├── interface/                         # Application React 19 + Vite 8 + ethers 6
 │   ├── src/App.jsx                    # UI complète (accueil, dashboard, utilisateurs)
 │   └── public/, src/assets/, ...      # Config Vite / Tailwind / ESLint
-├── docs-agile/                        # Backlog, revues de sprint, tests croisés, recette
 ├── docs/screenshots/                  # Captures de l'application
 ├── .github/workflows/ci.yml           # CI : compilation Hardhat + build interface
 ├── hardhat.config.ts                  # Hardhat 3 : profils Solidity, réseaux Sepolia / hardhatMainnet
@@ -222,15 +221,17 @@ construit l'interface (`npm run build`) à chaque push et pull request sur `main
 
 ## 🧪 Tests & recette
 
-- **Tests croisés** : chaque US a été testée par un développeur autre que son auteur — scénarios, dates et
-  résultats dans [`docs-agile/TESTS_CROISES.md`](docs-agile/TESTS_CROISES.md).
+- **Tests croisés** : chaque US a été testée par un développeur autre que son auteur — les scénarios et résultats
+  sont décrits dans les issues correspondantes et dans les Pull Requests (section « Test croisé »).
 - **Anomalies détectées en test croisé et corrigées** (Sprint 2) :
-  - **BUG-01** — le bouton *Souscrire* de l'onglet Utilisateurs restait actif avec un solde inférieur à la prime
+  - **BUG-01** ([#14](https://github.com/younes-el-kadmiri/assurance-blockchain/issues/14), corrigé par [#28](https://github.com/younes-el-kadmiri/assurance-blockchain/pull/28)) —
+    le bouton *Souscrire* de l'onglet Utilisateurs restait actif avec un solde inférieur à la prime
     (comparaison à `0.000000001` ETH au lieu de `prime`) → désormais désactivé tant que `solde < prime` (CA3 US-10).
-  - **BUG-02** — le toast de financement annonçait « 0.02 ETH » au lieu de « 0.002 ETH » → libellé corrigé (CA2 US-10).
-- **Recette bout-en-bout** : scénario, check-list signée et preuves dans
-  [`docs-agile/RECETTE_E2E.md`](docs-agile/RECETTE_E2E.md). Le contrat Sepolia est laissé dans son état initial
-  (0 assuré, sinistre non déclenché) pour permettre la démonstration complète en Sprint Review.
+  - **BUG-02** ([#15](https://github.com/younes-el-kadmiri/assurance-blockchain/issues/15), corrigé par [#29](https://github.com/younes-el-kadmiri/assurance-blockchain/pull/29)) —
+    le toast de financement annonçait « 0.02 ETH » au lieu de « 0.002 ETH » → libellé corrigé (CA2 US-10).
+- **Recette bout-en-bout** : état initial du contrat Sepolia vérifié en lecture seule et parcours de l'interface
+  capturé dans `docs/screenshots/` ; le contrat est laissé dans son état initial (0 assuré, sinistre non déclenché)
+  pour permettre la démonstration complète (connexion → financement → souscriptions → sinistre → remboursements).
 - **Tests automatisés du contrat** : le fichier `test/Counter.ts` est encore le template Hardhat ; l'écriture de
   tests `Assurance` fait partie du backlog futur (voir ci-dessous).
 
